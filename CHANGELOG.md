@@ -1,8 +1,23 @@
 # Changelog
 
+[Français](CHANGELOG.fr.md)
+
 All notable changes to `tilttek/game-engine-bundle` will be documented in this file.
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
+
+## 0.2.3-alpha - 2026-11-29
+
+### Changed
+
+- The bundle requires `tilttek/game-engine` `^0.1.1@dev`, whose `Contract\SeedDisclosure` the bundle gives to
+  `Tables`.
+
+### Security
+
+- The service `Tilttek\GameEngine\Contract\SeedDisclosure`, when the application registers one, is given to the
+  library's `Tables`, and `GET /{table}/log` answers 409 while it withholds the seed of a finished table: the log of a
+  daily game of `tilttek/mini-games` no longer shows the seed every player of the day shares before the day is over.
 
 ## 0.2.2-alpha - 2026-11-25
 
