@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=dbed30802eedabb6415403235fc956a2de46c48fdf168789cba09ae6e714f261 -->
+<!-- phil-dev source-sha256=0e07c902baf03c665c26c0af281605ab0c29fcf5aeadb563a26ed815bc21bd28 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,27 @@
 Tous les changements notables de `tilttek/game-engine-bundle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.2.4-alpha - 2026-12-11
+
+### Sécurité
+
+- Exige Symfony UX 3.9 (`symfony/ux-twig-component`), pour son durcissement des requêtes auxquelles les composants
+  répondent ; les versions antérieures ne sont plus acceptées.
+
+## 0.2.3-alpha - 2026-11-29
+
+### Modifié
+
+- Le bundle requiert `tilttek/game-engine` `^0.1.1@dev`, dont le bundle donne le `Contract\SeedDisclosure` à
+  `Tables`.
+
+### Sécurité
+
+- Le service `Tilttek\GameEngine\Contract\SeedDisclosure`, quand l'application en enregistre un, est donné aux `Tables`
+  de la librairie, et `GET /{table}/log` répond 409 tant qu'il retient la graine d'une table terminée : le journal d'une
+  partie du jour de `tilttek/mini-games` ne montre plus, avant la fin du jour, la graine que partagent tous les joueurs
+  du jour.
 
 ## 0.2.2-alpha - 2026-11-25
 
