@@ -42,12 +42,18 @@ final readonly class SeatOfTheMember implements ViewerResolver
 the game shows a null seat, and `Viewer::denied()` no one. Without a resolver, `view.audience` opens the audience view
 of every table to anyone; otherwise no one reads a table.
 
+Reading the whole log of a finished table is a permission of its own, `log`: the log holds every move as it was made
+— the text of a role-playing scene's notes, where the view shows their number. `Viewer::seat()` gives it by default,
+so the players at the table read the log of their game, as the resolver above does; `log: false` takes it from a seat.
+`Viewer::audience()` does not give it: an application gives `log: true` to the audience only when every move of its
+games may be public, and `view.audience_log` does so without a resolver.
+
 ## The endpoints
 
 | Route | Path | What it answers |
 |---|---|---|
 | `tilttek_game_engine_view` | `GET /{table}` | The view of the reader's seat and what anyone at the table may know |
-| `tilttek_game_engine_log` | `GET /{table}/log` | The log of a table whose game is over, seed included |
+| `tilttek_game_engine_log` | `GET /{table}/log?from=1` | A page of the log of a table whose game is over, seed included |
 
 The view answers the table, its game, the number of moves, the phase, the round, the seats that may act, the outcome
 and its statistics once the game is over, the reader's seat, the commitment to the seed, the Mercure topic and the
@@ -68,8 +74,13 @@ reads —, so that the seed of a table that goes on is never shown, and while th
 registers a service `Tilttek\GameEngine\Contract\SeedDisclosure`, the bundle gives it to the library's `Tables`, and a
 finished table whose seed other tables share — the daily games of `tilttek/mini-games`, with their
 `DailySeedDisclosure` — keeps its log until the disclosure lets it go. Once the game is over, and its seed not withheld,
-it answers the log as plain values with its commitment, which anyone replays to check that every draw came from the seed
-the players were shown at the opening — `tilttek:game-engine:verify` does it on the server.
+it answers the log a page at a time — never held whole, so that a long game cannot exhaust the memory of the server:
+the header as plain values with its commitment, `total` the number of moves, and at most `log_page` moves (256 by
+default) from the move `from`, 1 by default, with `next`, where the next page starts, null on the last. The reader
+follows `next`, checks that every page holds the same commitment, puts the moves end to end and replays them to check
+that every draw came from the seed the players were shown at the opening — `tilttek:game-engine:verify` does it on the
+server. A `from` that is not a move of the log, or the one after the last, is answered 400, and a reader the resolver
+did not give `log: true` is answered 403.
 
 Both answer 403 when the resolver refuses the reader or names a seat not at the table, 404 for a table that does not
 exist, and 500 for a table whose log cannot be replayed; every answer is JSON, `Cache-Control: no-store, private`, and
@@ -80,10 +91,11 @@ the seat it knows and the number of moves the player saw. `GameTables::undo()` t
 and throws `GameOver` once the game is over: by then the log endpoint may have shown the seed, which tells every draw
 to come.
 
-`GameTables::log()` and `GameTables::finishedLog()` give the log of a table, seed included, only once its game is
-over: while it goes on, both throw `GameInProgress` of `tilttek/game-engine`, so no caller of the service shows the seed
-too early. A server-side tool that must read the log of a game still going on — a replay, an audit — reads it from the
-library's `Tables`, as `tilttek:game-engine:verify` does, and never shows the seed.
+`GameTables::log()` and `GameTables::finishedLog()` give the log of a table, seed included, a page at a time as
+`LogPages` of `tilttek/game-engine`, only once its game is over: while it goes on, both throw `GameInProgress` of
+`tilttek/game-engine`, so no caller of the service shows the seed too early. A server-side tool that must read the log
+of a game still going on — a replay, an audit — reads it from the library's `Tables`, as `tilttek:game-engine:verify`
+does, and never shows the seed.
 
 ## The template and the Stimulus controller
 

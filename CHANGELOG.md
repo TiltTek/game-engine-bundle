@@ -6,6 +6,46 @@ All notable changes to `tilttek/game-engine-bundle` will be documented in this f
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## 0.3.0-alpha - 2026-12-18
+
+### Added
+
+- `view.audience_log`: without a resolver, lets the audience read the whole log of every finished table too; off by
+  default.
+- `log_page`: the most moves a page of a log holds, 1 to 256 (the default), given to the library's `Tables`: the log
+  endpoint, `GameTables` and the `verify` command never hold more of a log at once.
+
+### Changed
+
+- `GET /{table}/log` answers a page of the log: the header with its commitment, `total`, at most 256 moves from the
+  move `from` of the query, 1 by default, and `next`, where the next page starts, null on the last; a `from` out of the
+  log is answered 400. A reader puts the pages end to end before replaying them. `GameTables::finishedLogPage()` gives
+  the same page.
+- `Viewer::seat()` and `Viewer::audience()` take a last argument, `log`, whether the reader may read the whole log of a
+  finished table: true by default for a seat, so the players at a table read the log of their game, false for the
+  audience. A resolver gives `log: false` to a seat that may not, and `log: true` to an audience that may.
+- `GameTables::log()` and `GameTables::finishedLog()` give the `LogPages` of `tilttek/game-engine`, no longer a
+  `GameLog`: the moves are read page by page as they are gone through.
+- `tilttek:game-engine:verify` reads the log a page at a time, never the whole log at once, and fails when it changed
+  while it was read: a move made meanwhile.
+- Requires `tilttek/game-engine` 0.2.0-alpha, for its `Tables::finishedLogPage()` and its `LogPages`.
+- The development requirements take `phil/ux-kit-bundle`, the new name of `phil/ux-kit`, which the suggestions name too.
+- Accepts `tilttek/game-engine` 0.2, the minor version its main branch opens, as well as 0.1.3.
+
+### Security
+
+- The audience allowed to read the view of a table no longer reads its whole log once the game is over: the log holds
+  every move as it was made — the text of a role-playing scene's notes, where the view shows their number. The log
+  endpoint answers 403 to a reader whose `Viewer` lacks the `log` permission, the audience by default (audit T-42).
+- The log endpoint no longer holds the whole log of a finished table, nor its JSON, in memory: a long game could
+  exhaust the memory of the server at each read. It reads at most 256 moves per request (audit T-46), `log_page`
+  once it is set.
+- Refuses `symfony/http-foundation` and `symfony/routing` before 8.2.2 when installed: the package runs them when the
+  application has them, and the security releases of Symfony of 2026-12-16 fix the advisories on the earlier versions,
+  which are no longer accepted. The advisories fixed: `symfony/http-foundation` `CVE-2026-149603` (high),
+  `CVE-2026-149628` (high), `CVE-2026-151726` (high), `CVE-2026-149601`, `CVE-2026-149602`, `CVE-2026-149622`,
+  `CVE-2026-151222` and `CVE-2026-150267`; `symfony/routing` `CVE-2026-149619`, `CVE-2026-149620` and `CVE-2026-149621`.
+
 ## 0.2.5-alpha - 2026-12-16
 
 ### Security

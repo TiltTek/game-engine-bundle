@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- PHP 8.5 or later and Symfony 8.2 or later.
+- PHP 8.5 or later and Symfony 8.2.2 or later.
 - `tilttek/game-engine` and `doctrine/dbal`, which Composer installs with the bundle.
 - For the integrations, each optional: `symfony/cache` for the state cache, `symfony/lock` for the lock of the tables,
   `symfony/mercure-bundle` for the publication of every change, `symfony/framework-bundle` for the endpoints and their
@@ -82,5 +82,5 @@ the controller in `assets/controllers.json`:
 The template of a table is built of the recipes Card and Badge of the PHIL UX kit, installed by the Symfony UX Toolkit:
 
 ```sh
-php bin/console ux:install card badge --kit phil/ux-kit
+php bin/console ux:install card badge --kit phil/ux-kit-bundle
 ```

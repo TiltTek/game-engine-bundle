@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=e6fdc03ba376a4f13b38892b6e303da991ec27a314c33663739c942983e5c90f -->
+<!-- phil-dev source-sha256=d382a68261e662d93eb4436a9a5195b0614eb81a1a9ab46da04c1bfb83374e4a -->
 # Tables en direct
 
 La page d'un joueur montre la table, s'abonne à son sujet Mercure, et relit la vue de son siège à chaque mise à jour.
@@ -44,12 +44,19 @@ final readonly class SeatOfTheMember implements ViewerResolver
 ce que le jeu montre à un siège null, et `Viewer::denied()` personne. Sans résolveur, `view.audience` ouvre la vue du
 public de chaque table à tous ; sinon, personne ne lit une table.
 
+Lire le journal entier d'une table terminée est une permission à part, `log` : le journal contient chaque coup tel qu'il
+a été joué — le texte des notes d'une scène de jeu de rôle, dont la vue ne montre que le nombre. `Viewer::seat()` la
+donne par défaut, si bien que les joueurs de la table lisent le journal de leur partie, comme avec le résolveur
+ci-dessus ; `log: false` la retire à un siège. `Viewer::audience()` ne la donne pas : une application ne donne
+`log: true` au public que lorsque chaque coup de ses jeux peut être public, et `view.audience_log` le fait sans
+résolveur.
+
 ## Les points de terminaison
 
 | Route | Chemin | Ce qu'elle répond |
 |---|---|---|
 | `tilttek_game_engine_view` | `GET /{table}` | La vue du siège du lecteur et ce que tous ceux de la table peuvent savoir |
-| `tilttek_game_engine_log` | `GET /{table}/log` | Le journal d'une table dont la partie est terminée, germe compris |
+| `tilttek_game_engine_log` | `GET /{table}/log?from=1` | Une page du journal d'une table dont la partie est terminée, germe compris |
 
 La vue répond la table, son jeu, le nombre de coups, la phase, la ronde, les sièges qui peuvent agir, l'issue et ses
 statistiques une fois la partie terminée, le siège du lecteur, l'engagement sur le germe, le sujet Mercure et la vue
@@ -70,9 +77,14 @@ lectures —, de sorte que le germe d'une table qui continue n'est jamais montr�
 l'application enregistre un service `Tilttek\GameEngine\Contract\SeedDisclosure`, le bundle le donne au `Tables` de la
 bibliothèque, et une table terminée dont d'autres tables partagent le germe — les jeux quotidiens de
 `tilttek/mini-games`, avec leur `DailySeedDisclosure` — garde son journal jusqu'à ce que la divulgation le libère. Une
-fois la partie terminée, et son germe non retenu, il répond le journal en valeurs simples avec son engagement, que
-chacun rejoue pour vérifier que chaque tirage venait du germe montré aux joueurs à l'ouverture —
-`tilttek:game-engine:verify` le fait sur le serveur.
+fois la partie terminée, et son germe non retenu, il répond le journal une page à la fois — jamais tenu en entier, pour
+qu'une longue partie ne puisse pas épuiser la mémoire du serveur : l'en-tête en valeurs simples avec son engagement,
+`total` le nombre de coups, et au plus `log_page` coups (256 par défaut) à partir du coup `from`, 1 par défaut, avec
+`next`, le début de la page suivante, nul sur la dernière. Le lecteur suit `next`, vérifie que chaque page porte le même
+engagement, met les coups bout à bout et les rejoue pour vérifier que chaque tirage venait du germe montré aux joueurs à
+l'ouverture —
+`tilttek:game-engine:verify` le fait sur le serveur. Un `from` qui n'est pas un coup du journal, ni celui qui suit le
+dernier, reçoit 400, et un lecteur à qui le résolveur n'a pas donné `log: true` reçoit 403.
 
 Les deux répondent 403 quand le résolveur refuse le lecteur ou nomme un siège qui n'est pas à la table, 404 pour une
 table qui n'existe pas, et 500 pour une table dont le journal ne peut pas être rejoué ; chaque réponse est du JSON,
@@ -83,11 +95,11 @@ avec le siège qu'il connaît et le nombre de coups que le joueur a vus. `GameTa
 la même façon, et lève `GameOver` une fois la partie terminée : le point de terminaison du journal a alors pu montrer le
 germe, qui dit chaque tirage à venir.
 
-`GameTables::log()` et `GameTables::finishedLog()` ne donnent le journal d'une table, germe compris, qu'une fois sa
-partie terminée : tant qu'elle continue, les deux lèvent `GameInProgress` de `tilttek/game-engine`, si bien qu'aucun
-appelant du service ne montre le germe trop tôt. Un outil du serveur qui doit lire le journal d'une partie en cours —
-un rejeu, un audit — le lit dans le `Tables` de la bibliothèque, comme le fait `tilttek:game-engine:verify`, et ne
-montre jamais le germe.
+`GameTables::log()` et `GameTables::finishedLog()` ne donnent le journal d'une table, germe compris, une page à la fois
+en `LogPages` de `tilttek/game-engine`, qu'une fois sa partie terminée : tant qu'elle continue, les deux lèvent
+`GameInProgress` de `tilttek/game-engine`, si bien qu'aucun appelant du service ne montre le germe trop tôt. Un outil du
+serveur qui doit lire le journal d'une partie en cours — un rejeu, un audit — le lit dans le `Tables` de la
+bibliothèque, comme le fait `tilttek:game-engine:verify`, et ne montre jamais le germe.
 
 ## Le gabarit et le contrôleur Stimulus
 

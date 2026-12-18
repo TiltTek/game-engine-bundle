@@ -73,11 +73,11 @@ final class TilttekGameEngineBundleTest extends TestCase
         self::assertTrue($container->getAlias(StateCache::class)->isPublic());
         self::assertSame(NullTablePublisher::class, (string) $container->getAlias(TablePublisher::class));
         self::assertTrue($container->getAlias(TablePublisher::class)->isPublic());
-        self::assertEquals([new Reference(Games::class), new Reference(LogStore::class), new Reference(StateCache::class), new Reference(TablePublisher::class), new Reference(Engine::class), new Reference(SeedDisclosure::class, ContainerInterface::NULL_ON_INVALID_REFERENCE)], $container->getDefinition(Tables::class)->getArguments());
+        self::assertEquals([new Reference(Games::class), new Reference(LogStore::class), new Reference(StateCache::class), new Reference(TablePublisher::class), new Reference(Engine::class), new Reference(SeedDisclosure::class, ContainerInterface::NULL_ON_INVALID_REFERENCE), 256], $container->getDefinition(Tables::class)->getArguments());
         self::assertEquals([new Reference(Tables::class), null], $container->getDefinition(GameTables::class)->getArguments());
         self::assertTrue($container->getDefinition(GameTables::class)->isPublic());
         self::assertFalse($container->hasAlias(TableLock::class));
-        self::assertSame([false], $container->getDefinition(AudienceViewerResolver::class)->getArguments());
+        self::assertSame([false, false], $container->getDefinition(AudienceViewerResolver::class)->getArguments());
         self::assertSame(AudienceViewerResolver::class, (string) $container->getAlias(ViewerResolver::class));
         self::assertEquals([new Reference(GameTables::class), new Reference(ViewerResolver::class), null], $container->getDefinition(TableController::class)->getArguments());
         self::assertTrue($container->getDefinition(TableController::class)->hasTag('controller.service_arguments'));
@@ -132,14 +132,14 @@ final class TilttekGameEngineBundleTest extends TestCase
         self::assertSame(['ui'], $container->getDefinition(KitComponents::class)->getArguments());
         self::assertEquals([new Reference(GameTables::class), 'games', new Reference(KitComponents::class), new Reference(TableTopic::class)], $container->getDefinition(GameEngineExtension::class)->getArguments());
 
-        $doctrine = $this->load([['connection' => 'games', 'cache' => ['pool' => null], 'mercure' => true, 'view' => ['audience' => true]]]);
+        $doctrine = $this->load([['connection' => 'games', 'cache' => ['pool' => null], 'mercure' => true, 'view' => ['audience' => true, 'audience_log' => true]]]);
         self::assertEquals([new Reference('doctrine.dbal.games_connection')], $doctrine->getDefinition(DbalLogStore::class)->getArguments());
         self::assertSame([['event' => 'postGenerateSchema', 'connection' => 'games']], $doctrine->getDefinition(GameEngineSchemaListener::class)->getTag('doctrine.event_listener'));
         self::assertSame(NullStateCache::class, (string) $doctrine->getAlias(StateCache::class));
         self::assertTrue($doctrine->getAlias(StateCache::class)->isPublic());
         self::assertFalse($doctrine->hasDefinition(CacheStateCache::class));
         self::assertTrue($doctrine->hasDefinition(NullStateCache::class));
-        self::assertSame([true], $doctrine->getDefinition(AudienceViewerResolver::class)->getArguments());
+        self::assertSame([true, true], $doctrine->getDefinition(AudienceViewerResolver::class)->getArguments());
         self::assertEquals([new Reference(HubInterface::class), new Reference(TableTopic::class), true, new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE)], $doctrine->getDefinition(MercureTablePublisher::class)->getArguments());
         self::assertSame([TableTopic::DEFAULT], $doctrine->getDefinition(TableTopic::class)->getArguments());
         self::assertFalse($doctrine->hasDefinition(RoleplayingScene::class));
@@ -147,10 +147,12 @@ final class TilttekGameEngineBundleTest extends TestCase
 
     public function testTheSmallestValuesTheConfigurationAllows(): void
     {
-        $container = $this->load([['store' => 'doctrine', 'cache' => ['lifetime' => 1]]]);
+        $container = $this->load([['store' => 'doctrine', 'cache' => ['lifetime' => 1], 'log_page' => 1]]);
 
         self::assertSame(DbalLogStore::class, (string) $container->getAlias(LogStore::class));
         self::assertEquals([new Reference('cache.app'), 1, null], $container->getDefinition(CacheStateCache::class)->getArguments());
+        self::assertSame(1, $container->getDefinition(Tables::class)->getArgument(6));
+        self::assertSame(256, $this->load([['log_page' => 256]])->getDefinition(Tables::class)->getArgument(6));
     }
 
     public function testTheGamesAreGatheredByName(): void
@@ -170,7 +172,7 @@ final class TilttekGameEngineBundleTest extends TestCase
             }
         }
 
-        foreach ([['cache' => ['lifetime' => 0]], ['lock' => ['ttl' => 0.5]], ['store' => 'files'], ['connection' => '']] as $config) {
+        foreach ([['cache' => ['lifetime' => 0]], ['lock' => ['ttl' => 0.5]], ['store' => 'files'], ['connection' => ''], ['log_page' => 0], ['log_page' => 257]] as $config) {
             try {
                 $this->load([$config]);
                 self::fail(\sprintf('"%s" was accepted.', var_export($config, true)));

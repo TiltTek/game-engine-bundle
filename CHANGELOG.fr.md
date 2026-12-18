@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=8bddebb57ea0e7c8f819099f95e8e7ca8017ee8ba9990808f0df9c34c04462a2 -->
+<!-- phil-dev source-sha256=f78f0855afeb90a387cc9da00fe2e4389b805340dddadcf89c800a3fdbe9c259 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,51 @@
 Tous les changements notables de `tilttek/game-engine-bundle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.3.0-alpha - 2026-12-18
+
+### Ajouté
+
+- `view.audience_log` : sans résolveur, laisse aussi le public lire le journal entier de chaque table terminée ;
+  désactivé par défaut.
+- `log_page` : le nombre maximal de coups d'une page de journal, de 1 à 256 (la valeur par défaut), donné au `Tables`
+  de la bibliothèque : le point d'accès du journal, `GameTables` et la commande `verify` n'en tiennent jamais plus à la
+  fois.
+
+### Modifié
+
+- `GET /{table}/log` répond une page du journal : l'en-tête avec son engagement, `total`, au plus 256 coups à partir du
+  coup `from` de la requête, 1 par défaut, et `next`, le début de la page suivante, nul sur la dernière ; un `from` hors
+  du journal reçoit 400. Un lecteur met les pages bout à bout avant de les rejouer. `GameTables::finishedLogPage()`
+  donne la même page.
+- `Viewer::seat()` et `Viewer::audience()` prennent un dernier argument, `log`, qui dit si le lecteur peut lire le
+  journal entier d'une table terminée : vrai par défaut pour un siège, si bien que les joueurs d'une table lisent le
+  journal de leur partie, faux pour le public. Un résolveur donne `log: false` à un siège qui ne le peut pas, et
+  `log: true` à un public qui le peut.
+- `GameTables::log()` et `GameTables::finishedLog()` donnent les `LogPages` de `tilttek/game-engine`, plus un
+  `GameLog` : les coups sont lus page par page à mesure qu'on les parcourt.
+- `tilttek:game-engine:verify` lit le journal une page à la fois, jamais le journal entier d'un coup, et échoue quand il
+  a changé pendant la lecture : un coup joué entre-temps.
+- Exige `tilttek/game-engine` 0.2.0-alpha, pour son `Tables::finishedLogPage()` et ses `LogPages`.
+- Les dépendances de développement prennent `phil/ux-kit-bundle`, le nouveau nom de `phil/ux-kit`, que les suggestions
+  nomment aussi.
+- Accepte `tilttek/game-engine` 0.2, la version mineure qu'ouvre sa branche principale, ainsi que 0.1.3.
+
+### Sécurité
+
+- Le public autorisé à lire la vue d'une table ne lit plus son journal entier une fois la partie terminée : le journal
+  contient chaque coup tel qu'il a été joué — le texte des notes d'une scène de jeu de rôle, dont la vue ne montre que
+  le nombre. Le point d'accès du journal répond 403 à un lecteur dont le `Viewer` n'a pas la permission `log`, le public
+  par défaut (audit T-42).
+- Le point d'accès du journal ne tient plus en mémoire le journal entier d'une table terminée, ni son JSON : une longue
+  partie pouvait épuiser la mémoire du serveur à chaque lecture. Il lit au plus 256 coups par requête (audit T-46),
+  `log_page` une fois réglé.
+- Refuse `symfony/http-foundation` et `symfony/routing` avant la 8.2.2 quand ils sont installés : le paquet s'en sert à
+  l'exécution quand l'application les a, et les versions de sécurité de Symfony du 2026-12-16 corrigent les avis sur les
+  versions antérieures, qui ne sont plus acceptées. Les avis corrigés : `symfony/http-foundation` `CVE-2026-149603`
+  (élevé), `CVE-2026-149628` (élevé), `CVE-2026-151726` (élevé), `CVE-2026-149601`, `CVE-2026-149602`,
+  `CVE-2026-149622`, `CVE-2026-151222` et `CVE-2026-150267` ; `symfony/routing` `CVE-2026-149619`, `CVE-2026-149620` et
+  `CVE-2026-149621`.
 
 ## 0.2.5-alpha - 2026-12-16
 

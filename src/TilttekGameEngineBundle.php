@@ -11,6 +11,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Kernel\AbstractBundle;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\Mercure\HubInterface;
+use Tilttek\GameEngine\LogPage;
 use Tilttek\GameEngineBundle\Infrastructure\DependencyInjection\GameEngineServices;
 use Tilttek\GameEngineBundle\Infrastructure\DependencyInjection\KitSubdirectoryPass;
 use Tilttek\GameEngineBundle\Infrastructure\Mercure\TableTopic;
@@ -130,7 +131,17 @@ final class TilttekGameEngineBundle extends AbstractBundle
                             ->info('Without a resolver, lets anyone read the audience view of every table; no one reads a table otherwise.')
                             ->defaultFalse()
                         ->end()
+                        ->booleanNode('audience_log')
+                            ->info('Without a resolver, lets that audience read the whole log of every finished table too, every move as it was made.')
+                            ->defaultFalse()
+                        ->end()
                     ->end()
+                ->end()
+                ->integerNode('log_page')
+                    ->info('The most moves a page of a log holds, 1 to 256: the endpoint of the log, GameTables and the verify command never hold more of a log at once.')
+                    ->min(1)
+                    ->max(LogPage::MAX_MOVES)
+                    ->defaultValue(LogPage::MAX_MOVES)
                 ->end()
                 ->booleanNode('roleplaying_scene')
                     ->info("Registers the library's ready game for the phases of a role-playing scene.")
